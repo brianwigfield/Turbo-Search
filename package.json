@@ -1,0 +1,11 @@
+{
+  "name": "turbo-search",
+  "private": true,
+  "scripts": {
+    "start": "node tests/serve.mjs",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.57.0"
+  }
+}
