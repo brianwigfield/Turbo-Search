@@ -68,7 +68,7 @@
   .placeholder { min-height: 130px; margin-top: 14px; padding: 18px; display: grid; place-content: center; text-align: center; color: var(--steel); background: linear-gradient(135deg,#fff8ef,#fff 60%); border: 1px dashed #ffb56e; border-radius: 10px; font-size: .9rem; font-weight: 700; line-height: 1.6; }
 
   .brand { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; color: var(--navy); text-decoration: none; }
-  .brand-mark { display: block; width: 56px; height: auto; flex: none; }
+  .brand-mark { display: block; width: 112px; height: auto; flex: none; }
   .app-header nav { display: flex; gap: 8px; flex-wrap: wrap; }
   .app-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; color: var(--steel); font-size: .9rem; font-weight: 800; text-decoration: none; border-radius: 8px; }
   .app-header nav a:hover { background: var(--chrome); }
@@ -112,7 +112,10 @@
   }
   @media (max-width: 700px) {
     .app-header { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 20px; padding: 12px 16px; }
-    .app-header nav { gap: 0; }
+    .app-header .brand { width: 100%; }
+    .brand-mark { width: 96px; }
+    .logo { font-size: clamp(1.2rem, 5vw, 1.75rem); }
+    .app-header nav { width: 100%; gap: 0; }
     .app-header nav a { padding: 8px 10px; }
     main { padding: 0 16px 24px; }
     .hero { padding: 32px 0 26px; }
@@ -122,16 +125,14 @@
     section { margin: 16px 0; padding: 20px 16px; }
     section h2 { font-size: 1.35rem; }
     .row { grid-template-columns: 1fr; gap: 14px; }
-    .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .category-card { grid-template-columns: minmax(0, 1fr); justify-items: start; align-content: start; padding: 12px; }
-    .category-icon { grid-row: auto; width: 48px; height: 48px; margin-bottom: 10px; }
-    .category-name { width: 100%; align-self: start; }
+    .category-grid, .priority-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .category-card { grid-template-columns: 48px minmax(0, 1fr); padding: 12px; }
+    .category-icon { width: 48px; height: 48px; }
     .category-example { font-size: .76rem; }
     .app-footer { flex-direction: column; align-items: flex-start; gap: 10px; padding: 24px 16px; }
   }
   @media (max-width: 380px) {
     main { padding-inline: 12px; }
-    .priority-options { grid-template-columns: 1fr; }
     .category-card { padding: 10px; }
     .category-name { font-size: .82rem; }
   }

@@ -12,7 +12,7 @@ async function expectViewportFit(page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 }
 
-for (const width of [320, 375, 768, 1440]) {
+for (const width of [320, 375, 430, 700, 768, 1440]) {
   test(`vehicle, parts, preferences and bounded popovers at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const errors = [];
@@ -21,6 +21,23 @@ for (const width of [320, 375, 768, 1440]) {
     await expect(page).toHaveTitle(/Turbo-Search/);
     await expect(page.locator(".app-header .brand-mark")).toBeVisible();
     expect(await page.locator(".app-header .brand-mark").evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
+    expect((await page.locator(".brand-mark").boundingBox()).width).toBeGreaterThanOrEqual(96);
+    if (width <= 700) {
+      for (const selector of [".row", ".category-grid", ".priority-options"]) {
+        const container = await page.locator(selector).boundingBox();
+        let previousBottom = container.y;
+        for (const child of await page.locator(`${selector} > *`).all()) {
+          const bounds = await child.boundingBox();
+          expect(bounds.x).toBeCloseTo(container.x, 0);
+          expect(bounds.width).toBeCloseTo(container.width, 0);
+          expect(bounds.y).toBeGreaterThanOrEqual(previousBottom);
+          previousBottom = bounds.y + bounds.height;
+        }
+      }
+      const selections = await page.locator(".selection-panels").boundingBox();
+      const results = await page.locator("#results").boundingBox();
+      expect(results.y).toBeGreaterThanOrEqual(selections.y + selections.height);
+    }
     await expect(page.locator(".category-card")).toHaveCount(15);
     await expect(page.locator(".category-card").first()).toBeDisabled();
     await expect(page.getByRole("radio").first()).toBeDisabled();
