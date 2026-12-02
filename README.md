@@ -27,7 +27,8 @@ or Up/Down to open a menu, Up/Down and Home/End to navigate, Enter/Space to
 choose, and Escape to dismiss. Customize separately records All, Performance,
 Reliability, or Wallet-friendly preferences.
 At widths of 700px and below, vehicle fields, part categories, and priority
-choices use a single column, with Results below the selection panels.
+choices use a single column. Results sits below the selection panels at widths
+of 1200px and below; only wider desktop layouts use the sticky Results sidebar.
 
 Results is intentionally a **placeholder** showing the current selections.
 Live inventory, product filtering, seller/installer search, and shopping APIs

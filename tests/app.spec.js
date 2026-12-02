@@ -88,6 +88,26 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
   });
 }
 
+test("Results stacks below selections through tablet widths and returns to a desktop sidebar", async ({ page }) => {
+  await page.goto("./");
+  for (const width of [1440, 1201, 1200, 1100, 1024, 980, 901, 900, 768, 375, 320, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const workspace = await page.locator(".workspace").boundingBox();
+    const selections = await page.locator(".selection-panels").boundingBox();
+    const results = await page.locator("#results").boundingBox();
+    if (width <= 1200) {
+      expect(results.y).toBeGreaterThanOrEqual(selections.y + selections.height);
+      expect(results.x).toBeCloseTo(workspace.x, 0);
+      expect(results.width).toBeCloseTo(workspace.width, 0);
+      await expect(page.locator("#results")).toHaveCSS("position", "static");
+    } else {
+      expect(results.x).toBeGreaterThanOrEqual(selections.x + selections.width);
+      await expect(page.locator("#results")).toHaveCSS("position", "sticky");
+    }
+    await expectViewportFit(page);
+  }
+});
+
 test("phone touch selection, outside dismissal and rotated viewport", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
