@@ -126,6 +126,8 @@ test("results follow the selected part and all priority filters", async ({ page 
   await page.goto("./");
   await selectVehicle(page);
   await selectPart(page, "Brakes", "Brake pads");
+  await expect.poll(() => page.locator("#results").evaluate(el => Math.abs(el.getBoundingClientRect().top - 20))).toBeLessThan(4);
+  await expect(page.getByRole("button", { name: /^Brakes Pads/ })).toBeFocused();
 
   const allProducts = await expectSampleResults(page, "Brakes", "Brake pads", "All");
   expect(allProducts).toHaveLength(30);
@@ -287,6 +289,7 @@ test("a vehicle reset does not restore results from a pending request", async ({
 });
 
 test("Results sits below the selections with 3, 2, or 1 tile columns and no sample wording", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   await selectVehicle(page);
   await selectPart(page, "Brakes", "Brake pads");

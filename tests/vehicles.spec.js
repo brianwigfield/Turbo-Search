@@ -18,8 +18,8 @@ async function selectPart(page) {
 test("vehicles can be saved, selected after reload, and deduplicated including trim and engine", async ({ page }) => {
   await page.goto("./");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
-  await expect(nav.getByRole("link")).toHaveCount(1);
-  await expect(nav.getByRole("link", { name: "Your vehicles" })).toBeVisible();
+  await expect(nav.getByRole("link")).toHaveText(["Search", "Your vehicles"]);
+  await expect(nav.getByRole("link", { name: "Search" })).toHaveAttribute("aria-current", "page");
   const steps = page.getByRole("navigation", { name: "Build your selection" });
   await expect(steps.getByRole("link")).toHaveText(["01 Vehicle", "02 Parts", "03 Results"]);
   await expect(steps.getByRole("link", { name: "02 Parts" })).toHaveAttribute("href", "#categories");
@@ -33,7 +33,15 @@ test("vehicles can be saved, selected after reload, and deduplicated including t
   await page.getByRole("button", { name: "Save to Your vehicles" }).click();
   await expect(page.locator("#save-vehicle")).toBeHidden();
   await expect(page.locator("#vehicle-saved")).toBeVisible();
-  await page.locator("#trim").fill(" xle ");
+  await expect(page.locator("#manual-vehicle")).toBeHidden();
+  await expect(page.locator("#saved-vehicle-field")).toBeVisible();
+  await expect(page.locator("#saved-vehicle")).not.toHaveValue("");
+  await expect(page.locator("#saved-vehicle")).toBeFocused();
+  await expect(page.locator("#saved-status")).toHaveText("Saved to Your vehicles in this browser.");
+  await expect(page.locator("#summary")).toContainText("2020 Toyota Camry XLE");
+  await expect.poll(() => page.locator("#categories").evaluate(el => Math.abs(el.getBoundingClientRect().top - 20))).toBeLessThan(4);
+  await page.locator("#saved-vehicle").selectOption("");
+  await selectVehicle(page, "2020", " xle ");
   await expect(page.locator("#save-vehicle")).toBeHidden();
   await page.reload();
   await expect(page.locator("#saved-vehicle option")).toHaveCount(2);
@@ -54,7 +62,9 @@ test("vehicles can be saved, selected after reload, and deduplicated including t
   await expect(page.locator("#save-vehicle")).toBeVisible();
   await page.locator("#save-vehicle").click();
   await expect(page.locator("#saved-vehicle option")).toHaveCount(3);
-  await page.locator("#trim").fill("SE");
+  await page.locator("#saved-vehicle").selectOption("");
+  await selectVehicle(page, "2020", "SE");
+  await page.locator("#engine .chip").nth(1).click();
   await expect(page.locator("#save-vehicle")).toBeVisible();
   await page.locator("#save-vehicle").click();
   await expect(page.locator("#saved-vehicle option")).toHaveCount(4);
@@ -64,6 +74,12 @@ test("wishlist auto-saves vehicles, stays isolated per vehicle, and can be revis
   await page.goto("./");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Your vehicles" }).click();
   await expect(page.getByRole("heading", { name: "No saved vehicles yet" })).toBeVisible();
+  const vehiclesNav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(vehiclesNav.getByRole("link", { name: "Your vehicles" })).toHaveAttribute("aria-current", "page");
+  await vehiclesNav.getByRole("link", { name: "Search" }).click();
+  await expect(page).toHaveURL(/\/Turbo-Search\/$/);
+  await expect(page.locator("#make")).toBeEnabled();
+  await page.goBack();
   await page.getByRole("link", { name: "Add a vehicle", exact: true }).click();
   await selectVehicle(page);
   await selectPart(page);

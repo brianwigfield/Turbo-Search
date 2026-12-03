@@ -35,7 +35,15 @@ function closePartMenu(restoreFocus = false) {
   $("part-menu").hidePopover();
   categoryButtons.forEach(button => button.setAttribute("aria-expanded", "false"));
   partMenuTrigger = null;
-  if (restoreFocus && trigger && !trigger.disabled) trigger.focus();
+  if (restoreFocus && trigger && !trigger.disabled) trigger.focus({ preventScroll: restoreFocus === "quiet" });
+}
+
+let pendingResultsScroll = false;
+
+function scrollToSection(id) {
+  pendingResultsScroll = id === "results" && sampleProductsLoading;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $(id).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
 }
 
 function positionPartMenu() {
@@ -69,7 +77,8 @@ function openPartMenu(button, focusLast = false) {
     item.addEventListener("click", () => {
       selectedPart = part;
       renderCategories();
-      closePartMenu(true);
+      closePartMenu("quiet");
+      scrollToSection("results");
     });
     $("part-menu-items").append(item);
   });
@@ -420,6 +429,7 @@ async function loadSampleProducts() {
   } finally {
     sampleProductsLoading = false;
     renderResults();
+    if (pendingResultsScroll) scrollToSection("results");
   }
 }
 
@@ -563,10 +573,15 @@ $("saved-retry").addEventListener("click", refreshSavedVehicles);
 $("save-vehicle").addEventListener("click", () => {
   try {
     const vehicle = currentVehicle();
-    updateSavedVehicles(VehicleStorage.save(vehicle));
+    const vehicles = VehicleStorage.save(vehicle);
+    updateSavedVehicles(vehicles);
+    const saved = vehicles.find(item => VehicleStorage.matches(item, vehicle));
+    if (saved) useSavedVehicle(saved.id);
     $("saved-status").classList.remove("error");
     $("saved-status").textContent = "Saved to Your vehicles in this browser.";
     $("saved-retry").hidden = true;
+    $("saved-vehicle").focus({ preventScroll: true });
+    scrollToSection("categories");
   } catch (error) {
     console.error("Could not save vehicle:", error);
     $("saved-status").classList.add("error");

@@ -60,8 +60,11 @@ font fallbacks when offline. All 15 supplied SVG category icons are local.
 ## Your vehicles and wishlists
 
 Save a complete vehicle from Section 1, or add a result to its wishlist to save
-the vehicle automatically. Saved vehicles appear in Section 1's selector and
-on `your-vehicles.html`, reached through the **Your vehicles** header link.
+the vehicle automatically. Saving selects the vehicle from the saved list, hides
+the manual form, and scrolls to part categories; choosing a part scrolls to
+Results. Saved vehicles appear in Section 1's selector and on
+`your-vehicles.html`, reached through the **Your vehicles** header link
+(**Search** returns to the app).
 Each vehicle has its own wishlist; parts can be removed from Results or from
 the Your vehicles page. **Find parts for this vehicle** returns to the app with
 that saved vehicle selected.
