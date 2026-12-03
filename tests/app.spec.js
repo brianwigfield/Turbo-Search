@@ -39,6 +39,13 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
     await expect(page.locator(".app-header .brand-mark")).toBeVisible();
     expect(await page.locator(".app-header .brand-mark").evaluate(image => image.complete && image.naturalWidth > 0)).toBe(true);
     expect((await page.locator(".brand-mark").boundingBox()).width).toBeGreaterThanOrEqual(96);
+    const steps = page.getByRole("navigation", { name: "Build your selection" });
+    await expect(steps.getByRole("link")).toHaveText(["01 Vehicle", "02 Parts", "03 Results"]);
+    for (const step of await steps.getByRole("link").all()) {
+      const bounds = await step.boundingBox();
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+    }
     await expect(page.locator("#make")).toBeEnabled();
     await page.evaluate(() => document.fonts.ready);
     if (width <= 700) {
@@ -56,6 +63,7 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
     }
     const filterRows = await page.locator(".priority-option").evaluateAll(options => new Set(options.map(option => Math.round(option.getBoundingClientRect().top))).size);
     expect(filterRows).toBe(1);
+    expect(await page.locator(".priority-option span").first().evaluate(element => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12);
     for (const option of await page.locator(".priority-option").all()) {
       expect((await option.boundingBox()).width).toBeGreaterThanOrEqual(44);
     }
@@ -283,7 +291,7 @@ test("Results sits below the selections with 3, 2, or 1 tile columns and no samp
   await selectVehicle(page);
   await selectPart(page, "Brakes", "Brake pads");
   await expect(page.locator("#results-list .result-card")).toHaveCount(30);
-  for (const [width, columns] of [[1440, 3], [1024, 3], [901, 3], [900, 2], [768, 2], [561, 2], [560, 1], [375, 1], [320, 1]]) {
+  for (const [width, columns, categoryColumns] of [[1440, 3, 3], [1024, 3, 3], [901, 3, 3], [900, 2, 2], [768, 2, 2], [701, 2, 2], [700, 2, 1], [561, 2, 1], [560, 1, 1], [375, 1, 1], [320, 1, 1]]) {
     await page.setViewportSize({ width, height: 900 });
     const categories = await page.locator("#categories").boundingBox();
     const results = await page.locator("#results").boundingBox();
@@ -292,6 +300,8 @@ test("Results sits below the selections with 3, 2, or 1 tile columns and no samp
     expect(results.width).toBeCloseTo(categories.width, 0);
     const columnCount = await page.locator(".result-card").evaluateAll(cards => new Set(cards.slice(0, 6).map(card => Math.round(card.getBoundingClientRect().left))).size);
     expect(columnCount).toBe(columns);
+    const categoryColumnCount = await page.locator(".category-card").evaluateAll(cards => new Set(cards.map(card => Math.round(card.getBoundingClientRect().left))).size);
+    expect(categoryColumnCount).toBe(categoryColumns);
     await expectViewportFit(page);
   }
   expect(await page.locator("body").innerText()).not.toMatch(/sample/i);

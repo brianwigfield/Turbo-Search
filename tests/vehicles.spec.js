@@ -213,13 +213,17 @@ test("wishlists update across tabs and Your vehicles fits narrow and wide screen
   await expect(library.locator(".result-card")).toHaveCount(1);
   await page.locator(".wishlist-toggle").nth(1).click();
   await expect(library.locator(".result-card")).toHaveCount(2);
-  for (const width of [320, 375, 768, 1440]) {
+  await page.locator(".wishlist-toggle").nth(2).click();
+  await expect(library.locator(".result-card")).toHaveCount(3);
+  for (const [width, columns] of [[320, 1], [375, 1], [430, 1], [560, 1], [561, 2], [700, 2], [768, 2], [900, 2], [901, 3], [1024, 3], [1440, 3]]) {
     await library.setViewportSize({ width, height: 900 });
     expect(await library.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    const resultColumns = await library.locator(".result-card").evaluateAll(cards => new Set(cards.map(card => Math.round(card.getBoundingClientRect().left))).size);
+    expect(resultColumns).toBe(columns);
     for (const button of await library.locator(".action-button").all()) {
       expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
-    if (width <= 700) {
+    if (width <= 560) {
       const cards = library.locator(".result-card");
       const first = await cards.nth(0).boundingBox();
       const second = await cards.nth(1).boundingBox();
