@@ -240,35 +240,140 @@ function createResultCard(product) {
       status.textContent = "Your wishlist could not be updated. Browser storage may be full or unavailable. No changes were saved.";
     }
   });
-  card.querySelector(".result-info").append(button);
+  const compare = document.createElement("button");
+  compare.type = "button";
+  compare.className = "action-button secondary-button compare-toggle";
+  compare.dataset.productId = product.id;
+  compare.dataset.productName = product.name;
+  compare.addEventListener("click", () => toggleCompare(product));
+  card.querySelector(".result-actions").append(button, compare);
   return card;
+}
+
+const MAX_COMPARE = 3;
+let compareItems = [];
+let compareKey = "";
+
+function updateCompareUI() {
+  const ids = new Set(compareItems.map(product => product.id));
+  document.querySelectorAll(".compare-toggle").forEach(button => {
+    const selected = ids.has(button.dataset.productId);
+    button.textContent = selected ? "Comparing" : "Compare";
+    button.setAttribute("aria-pressed", String(selected));
+    button.setAttribute("aria-label", `Compare ${button.dataset.productName}`);
+    button.disabled = !selected && compareItems.length >= MAX_COMPARE;
+    button.closest(".result-card")?.classList.toggle("comparing", selected);
+  });
+  $("compare-tray").hidden = compareItems.length === 0;
+  $("compare-open").disabled = compareItems.length < 2;
+  $("compare-count").textContent = compareItems.length < 2
+    ? `${compareItems.length} selected · pick at least 2 to compare`
+    : `${compareItems.length} of ${MAX_COMPARE} selected to compare`;
+}
+
+function toggleCompare(product) {
+  compareItems = compareItems.some(item => item.id === product.id)
+    ? compareItems.filter(item => item.id !== product.id)
+    : compareItems.length < MAX_COMPARE ? [...compareItems, product] : compareItems;
+  updateCompareUI();
+}
+
+function clearCompare() {
+  compareItems = [];
+  updateCompareUI();
+}
+
+function openCompare() {
+  if (compareItems.length < 2) return;
+  const table = $("compare-table");
+  table.replaceChildren();
+  const minPrice = Math.min(...compareItems.map(product => product.priceCents));
+  const maxStars = Math.max(...compareItems.map(product => product.stars));
+  const maxReviews = Math.max(...compareItems.map(product => product.reviewCount));
+  const head = table.createTHead().insertRow();
+  const corner = document.createElement("td");
+  head.append(corner);
+  compareItems.forEach(product => {
+    const th = document.createElement("th");
+    th.scope = "col";
+    const image = document.createElement("img");
+    image.src = product.imageUrl;
+    image.alt = "";
+    image.width = 64;
+    image.height = 64;
+    const name = document.createElement("div");
+    name.textContent = product.name;
+    th.append(image, name);
+    head.append(th);
+  });
+  const body = table.createTBody();
+  const rows = [
+    ["Price", product => ProductCards.formatPrice(product.priceCents), product => product.priceCents === minPrice],
+    ["Rating", product => {
+      const cell = document.createElement("span");
+      cell.className = "result-rating";
+      cell.append(ProductCards.stars(product.stars), document.createTextNode(product.stars.toFixed(1)));
+      return cell;
+    }, product => product.stars === maxStars],
+    ["Reviews", product => product.reviewCount.toLocaleString("en-US"), product => product.reviewCount === maxReviews],
+    ["Priority", product => product.priority],
+    ["Part", product => `${product.category} / ${product.subcategory}`],
+    ["Description", product => product.description]
+  ];
+  rows.forEach(([label, value, best]) => {
+    const row = body.insertRow();
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = label;
+    row.append(th);
+    compareItems.forEach(product => {
+      const cell = row.insertCell();
+      cell.dataset.label = label;
+      cell.append(value(product));
+      if (best && best(product)) {
+        cell.classList.add("best");
+        const tag = document.createElement("span");
+        tag.className = "visually-hidden";
+        tag.textContent = " (best)";
+        cell.append(tag);
+      }
+    });
+  });
+  $("compare-dialog").showModal();
+  $("compare-close").focus();
 }
 
 function renderResults() {
   const status = $("results-status");
   const list = $("results-list");
   status.classList.remove("error");
-  $("sample-retry").hidden = true;
+  $("products-retry").hidden = true;
   list.replaceChildren();
+  const key = [$("results-vehicle").textContent, selectedCategory, selectedPart].join("|");
+  if (key !== compareKey) {
+    compareKey = key;
+    compareItems = [];
+  }
+  updateCompareUI();
 
   if ($("summary").hidden) {
-    status.textContent = "Select a vehicle and part to see sample products.";
+    status.textContent = "Select a vehicle and part to see products.";
     return;
   }
   if (!selectedPart) {
     status.textContent = selectedCategory
-      ? `Choose a part from ${selectedCategory} to see sample products.`
-      : "Choose a category and part to see sample products.";
+      ? `Choose a part from ${selectedCategory} to see products.`
+      : "Choose a category and part to see products.";
     return;
   }
   if (sampleProductsError) {
     status.classList.add("error");
-    status.textContent = "Sample products could not be loaded. Please try again.";
-    $("sample-retry").hidden = false;
+    status.textContent = "Products could not be loaded. Please try again.";
+    $("products-retry").hidden = false;
     return;
   }
   if (sampleProductsLoading) {
-    status.textContent = "Loading sample products…";
+    status.textContent = "Loading products…";
     return;
   }
   if (sampleProducts === null) {
@@ -283,14 +388,15 @@ function renderResults() {
   );
   const preference = priority === "All" ? "All priorities" : priority;
   if (!matches.length) {
-    status.textContent = `No sample products found for ${selectedPart} · ${preference}.`;
+    status.textContent = `No products found for ${selectedPart} · ${preference}.`;
     return;
   }
-  status.textContent = `${matches.length} sample product${matches.length === 1 ? "" : "s"} for ${selectedPart} · ${preference}.`;
+  status.textContent = `${matches.length} product${matches.length === 1 ? "" : "s"} for ${selectedPart} · ${preference}.`;
   const cards = document.createDocumentFragment();
   matches.forEach(product => cards.append(createResultCard(product)));
   list.append(cards);
   updateWishlistButtons();
+  updateCompareUI();
 }
 
 async function loadSampleProducts() {
@@ -300,15 +406,15 @@ async function loadSampleProducts() {
   renderResults();
   try {
     const response = await fetch("./sample-products.json");
-    if (!response.ok) throw new Error(`Sample products request failed (${response.status})`);
+    if (!response.ok) throw new Error(`Product request failed (${response.status})`);
     const data = await response.json();
     if (data.schemaVersion !== 1 || data.isSample !== true || !Array.isArray(data.items) ||
         !data.items.every(ProductCards.isValid)) {
-      throw new Error("The sample product database is invalid");
+      throw new Error("The product database is invalid");
     }
     sampleProducts = data.items;
   } catch (error) {
-    console.error("Could not load sample products:", error);
+    console.error("Could not load products:", error);
     sampleProducts = null;
     sampleProductsError = true;
   } finally {
@@ -325,9 +431,8 @@ function renderCategories() {
   const partReady = vehicleReady && Boolean(selectedPart);
   $("priority-filters").disabled = !partReady;
   $("priority-help").textContent = partReady
-    ? "Change the priority to filter fictional sample products."
+    ? "Choose a priority to filter the results."
     : "Select a part type to enable the filter.";
-  $("view-results").hidden = !partReady;
   categoryButtons.forEach(button => {
     button.disabled = !vehicleReady;
     button.setAttribute("aria-pressed", String(button.value === selectedCategory));
@@ -469,7 +574,16 @@ $("save-vehicle").addEventListener("click", () => {
   }
 });
 $("priority-filters").addEventListener("change", renderCategories);
-$("sample-retry").addEventListener("click", loadSampleProducts);
+$("products-retry").addEventListener("click", loadSampleProducts);
+$("compare-open").addEventListener("click", openCompare);
+$("compare-clear").addEventListener("click", clearCompare);
+$("compare-close").addEventListener("click", () => $("compare-dialog").close());
+$("compare-dialog").addEventListener("click", event => {
+  const box = $("compare-dialog").getBoundingClientRect();
+  const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  if (event.target === $("compare-dialog") && outside) $("compare-dialog").close();
+});
+$("compare-dialog").addEventListener("close", () => $("compare-open").focus({ preventScroll: true }));
 categoryButtons.forEach(button => {
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-controls", "part-menu-items");

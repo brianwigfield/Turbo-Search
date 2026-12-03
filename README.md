@@ -24,14 +24,17 @@ If the source has no engine details, the app explicitly indicates that and lets
 you continue. Changing the vehicle resets the selected part and priority.
 The 15 illustrated categories open touch-friendly part menus. Use Enter/Space
 or Up/Down to open a menu, Up/Down and Home/End to navigate, Enter/Space to
-choose, and Escape to dismiss. Customize separately records All, Performance,
-Reliability, or Wallet-friendly preferences. Once a part is selected, Results
-shows the matching sample products; changing a priority updates the list.
-At widths of 700px and below, vehicle fields, part categories, and priority
-choices use a single column. Results sits below the selection panels at widths
-of 1200px and below; only wider desktop layouts use the sticky Results sidebar.
+choose, and Escape to dismiss. Section 3, Results, combines a one-row
+All / Performance / Reliability / Wallet-friendly filter with the matching
+products, shown as tiles three across on desktop, two on tablets (900px and
+below), and one on phones (560px and below). Ratings display as star graphics
+with review counts. Select Compare on two or three tiles, then open the compare
+modal for a side-by-side table that highlights the lowest price, highest rating,
+and most reviews; it stacks labels inside cells on phones. Changing the part or
+vehicle clears the comparison. At widths of 700px and below, vehicle fields and
+part categories use a single column.
 
-Results uses fictional sample products, prices, ratings, and reviews, not live
+Results uses fictional products, prices, ratings, and reviews, not live
 inventory or recommendations. The selected vehicle is not used to verify
 fitment. Seller/installer search and shopping APIs are not connected. Confirm
 vehicle details and fitment before buying.

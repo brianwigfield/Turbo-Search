@@ -56,7 +56,7 @@ function renderVehicles(vehicles) {
             libraryStatus.textContent = "The item could not be removed. Browser storage may be full or unavailable. No changes were saved.";
           }
         });
-        card.querySelector(".result-info").append(remove);
+        card.querySelector(".result-actions").append(remove);
         list.append(card);
       });
       section.append(list);

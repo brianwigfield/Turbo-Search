@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261203-nav">
+<link rel="stylesheet" href="./styles.css?v=20261203-results">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to vehicle selection</a>
@@ -38,10 +38,8 @@
   </div>
   <nav class="step-nav" aria-label="Build your selection">
     <a href="#vehicle"><span>01</span> Vehicle</a>
-    <a href="#customize"><span>03</span> Customize</a>
+    <a href="#results"><span>03</span> Results</a>
   </nav>
-  <div class="workspace">
-  <div class="selection-panels">
   <section id="vehicle" aria-labelledby="vehicle-heading">
     <p class="eyebrow">THE STARTING LINE</p>
     <h2 id="vehicle-heading">1. Select your vehicle</h2>
@@ -150,55 +148,63 @@
       </button>
     </div>
   </section>
-  <section id="customize" aria-labelledby="customize-heading">
+  <section id="results" class="results-panel" aria-labelledby="results-heading">
     <p class="eyebrow">MAKE IT YOURS</p>
-    <h2 id="customize-heading">3. Customize</h2>
+    <h2 id="results-heading">3. Results</h2>
+    <p class="note results-disclosure">Products, prices, ratings, and reviews are fictional. Images are category illustrations, not product photos. These are not live listings or recommendations, and vehicle fitment is not verified.</p>
+    <dl class="selection-recap">
+      <div><dt>Vehicle</dt><dd id="results-vehicle">No vehicle selected</dd></div>
+      <div><dt>Part</dt><dd id="results-part">No part selected</dd></div>
+      <div><dt>Priority</dt><dd id="results-priority">All priorities</dd></div>
+    </dl>
     <fieldset id="priority-filters" class="priority-filters" aria-describedby="priority-help" disabled>
       <legend>Filter by priority</legend>
       <div class="priority-options">
-        <label class="priority-option">
+        <label class="priority-option" title="No preference">
           <input type="radio" name="part-priority" value="All" checked>
-          <span>All<small>No preference</small></span>
+          <span>All</span>
         </label>
-        <label class="priority-option">
+        <label class="priority-option" title="Prioritize performance">
           <input type="radio" name="part-priority" value="Performance">
-          <span>Performance<small>Prioritize performance</small></span>
+          <span>Performance</span>
         </label>
-        <label class="priority-option">
+        <label class="priority-option" title="Prioritize durability">
           <input type="radio" name="part-priority" value="Reliability">
-          <span>Reliability<small>Prioritize durability</small></span>
+          <span>Reliability</span>
         </label>
-        <label class="priority-option">
+        <label class="priority-option" title="Prioritize lower cost">
           <input type="radio" name="part-priority" value="Wallet-friendly">
-          <span>Wallet-friendly<small>Prioritize lower cost</small></span>
+          <span>Wallet-friendly</span>
         </label>
       </div>
     </fieldset>
     <p id="priority-help" class="note status" role="status" aria-live="polite">Select a part type to enable the filter.</p>
-    <a id="view-results" class="view-results" href="#results" hidden>View sample results</a>
-  </section>
-  </div>
-  <section id="results" class="results-panel" aria-labelledby="results-heading" tabindex="0">
-    <p class="eyebrow">YOUR SELECTION</p>
-    <h2 id="results-heading">4. Results</h2>
-    <p class="note results-disclosure">Products, prices, ratings, and reviews are fictional. Images are category illustrations, not product photos. These are not live listings or recommendations, and vehicle fitment is not verified.</p>
-    <p class="note">Your selections</p>
-    <dl class="selection-recap">
-      <dt>Vehicle</dt><dd id="results-vehicle">No vehicle selected</dd>
-      <dt>Part</dt><dd id="results-part">No part selected</dd>
-      <dt>Priority</dt><dd id="results-priority">All priorities</dd>
-    </dl>
-    <p id="results-status" class="note status" role="status" aria-live="polite">Select a vehicle and part to see sample products.</p>
+    <p id="results-status" class="note status" role="status" aria-live="polite">Select a vehicle and part to see products.</p>
     <p id="wishlist-status" class="note status" role="status" aria-live="polite"></p>
-    <button id="sample-retry" class="retry" type="button" hidden>Retry loading sample products</button>
-    <ul id="results-list" class="results-list" aria-label="Sample products"></ul>
+    <button id="products-retry" class="retry" type="button" hidden>Retry loading products</button>
+    <ul id="results-list" class="results-list" aria-label="Products"></ul>
+    <div id="compare-tray" class="compare-tray" hidden>
+      <p id="compare-count" role="status" aria-live="polite"></p>
+      <button id="compare-clear" class="action-button secondary-button" type="button">Clear</button>
+      <button id="compare-open" class="action-button" type="button">Compare</button>
+    </div>
   </section>
-  </div>
 </main>
 <footer class="app-footer">
   <a class="brand" href="./">TURBO-SEARCH</a>
   <p>Your next project starts with the right details. Always confirm fitment before buying.</p>
 </footer>
+
+<dialog id="compare-dialog" class="compare-dialog" aria-labelledby="compare-title">
+  <div class="compare-header">
+    <h2 id="compare-title">Compare parts</h2>
+    <button id="compare-close" class="action-button secondary-button" type="button">Close</button>
+  </div>
+  <p class="note">Fictional products. Fitment is not verified.</p>
+  <div class="compare-scroll" tabindex="0" role="region" aria-label="Side-by-side comparison">
+    <table id="compare-table" class="compare-table"></table>
+  </div>
+</dialog>
 
 <div id="part-menu" class="part-menu" popover="auto">
   <div class="part-menu-heading">
@@ -208,8 +214,8 @@
   <div id="part-menu-items" role="menu" aria-labelledby="part-menu-title"></div>
 </div>
 
-<script src="./product-cards.js?v=20261203-vehicles" defer></script>
-<script src="./vehicle-storage.js?v=20261203-vehicles" defer></script>
-<script src="./script.js?v=20261203-vehicles" defer></script>
+<script src="./product-cards.js?v=20261203-results" defer></script>
+<script src="./vehicle-storage.js?v=20261203-results" defer></script>
+<script src="./script.js?v=20261203-results" defer></script>
 </body>
 </html>

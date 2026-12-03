@@ -15,6 +15,22 @@ const ProductCards = (() => {
     }
   }
 
+  function reviews(count) {
+    return `${count.toLocaleString("en-US")} review${count === 1 ? "" : "s"}`;
+  }
+
+  function stars(value) {
+    const meter = document.createElement("span");
+    meter.className = "stars";
+    meter.setAttribute("role", "img");
+    meter.setAttribute("aria-label", `${value.toFixed(1)} out of 5 stars`);
+    const fill = document.createElement("span");
+    fill.className = "stars-fill";
+    fill.style.width = `${Math.max(0, Math.min(5, value)) / 5 * 100}%`;
+    meter.append(fill);
+    return meter;
+  }
+
   function create(product) {
     const card = document.createElement("li");
     card.className = "result-card";
@@ -24,8 +40,8 @@ const ProductCards = (() => {
     image.className = "result-image";
     image.src = product.imageUrl;
     image.alt = product.imageAlt;
-    image.width = 52;
-    image.height = 52;
+    image.width = 72;
+    image.height = 72;
     image.loading = "lazy";
     image.decoding = "async";
 
@@ -39,17 +55,19 @@ const ProductCards = (() => {
     price.textContent = prices.format(product.priceCents / 100);
     const rating = document.createElement("p");
     rating.className = "result-rating";
-    rating.textContent = `${product.stars.toFixed(1)} / 5 stars · ${product.reviewCount.toLocaleString("en-US")} sample reviews`;
+    rating.append(stars(product.stars), document.createTextNode(`${product.stars.toFixed(1)} (${reviews(product.reviewCount)})`));
     const priority = document.createElement("p");
     priority.className = "result-priority";
-    priority.textContent = `${product.priority} · sample`;
+    priority.textContent = product.priority;
     const description = document.createElement("p");
     description.className = "result-description";
     description.textContent = product.description;
-    info.append(name, price, rating, priority, description);
+    const actions = document.createElement("div");
+    actions.className = "result-actions";
+    info.append(name, rating, price, priority, description, actions);
     card.append(image, info);
     return card;
   }
 
-  return { isValid, create };
+  return { isValid, create, stars, reviews, formatPrice: cents => prices.format(cents / 100) };
 })();

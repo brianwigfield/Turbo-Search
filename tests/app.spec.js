@@ -42,7 +42,7 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
     await expect(page.locator("#make")).toBeEnabled();
     await page.evaluate(() => document.fonts.ready);
     if (width <= 700) {
-      for (const selector of [".row", ".category-grid", ".priority-options"]) {
+      for (const selector of [".row", ".category-grid"]) {
         const container = await page.locator(selector).boundingBox();
         let previousBottom = container.y;
         for (const child of await page.locator(`${selector} > *`).all()) {
@@ -53,10 +53,15 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
           previousBottom = bounds.y + bounds.height;
         }
       }
-      const selections = await page.locator(".selection-panels").boundingBox();
-      const results = await page.locator("#results").boundingBox();
-      expect(results.y).toBeGreaterThanOrEqual(selections.y + selections.height);
     }
+    const filterRows = await page.locator(".priority-option").evaluateAll(options => new Set(options.map(option => Math.round(option.getBoundingClientRect().top))).size);
+    expect(filterRows).toBe(1);
+    for (const option of await page.locator(".priority-option").all()) {
+      expect((await option.boundingBox()).width).toBeGreaterThanOrEqual(44);
+    }
+    const categories = await page.locator("#categories").boundingBox();
+    const results = await page.locator("#results").boundingBox();
+    expect(results.y).toBeGreaterThanOrEqual(categories.y + categories.height);
     await expect(page.locator(".category-card")).toHaveCount(15);
     await expect(page.locator(".category-card").first()).toBeDisabled();
     await expect(page.getByRole("radio").first()).toBeDisabled();
@@ -94,7 +99,7 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
     await expect(page.getByRole("radio").first()).toBeEnabled();
     await page.getByRole("radio", { name: /Wallet-friendly/ }).check();
     await expect(page.locator("#results-priority")).toHaveText("Wallet-friendly");
-    await expect(page.locator("#results-status")).toHaveText("10 sample products for Brake rotors · Wallet-friendly.");
+    await expect(page.locator("#results-status")).toHaveText("10 products for Brake rotors · Wallet-friendly.");
     await expect(page.locator("#results-list .result-card")).toHaveCount(10);
     await expect(page.locator(".results-disclosure")).toContainText("fictional");
     await expectViewportFit(page);
@@ -108,22 +113,23 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
   });
 }
 
-test("sample results follow the selected part and all priority filters", async ({ page }) => {
+test("results follow the selected part and all priority filters", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("./");
-  await expect(page.getByRole("link", { name: "View sample results" })).toBeHidden();
   await selectVehicle(page);
   await selectPart(page, "Brakes", "Brake pads");
 
   const allProducts = await expectSampleResults(page, "Brakes", "Brake pads", "All");
   expect(allProducts).toHaveLength(30);
-  await expect(page.locator("#results-status")).toHaveText("30 sample products for Brake pads · All priorities.");
-  await expect(page.getByRole("link", { name: "View sample results" })).toBeVisible();
+  await expect(page.locator("#results-status")).toHaveText("30 products for Brake pads · All priorities.");
   const first = page.locator(".result-card").first();
   await expect(first.locator(".result-name")).toHaveText(allProducts[0].name);
   await expect(first.locator(".result-description")).toHaveText(allProducts[0].description);
   await expect(first.locator(".result-price")).toHaveText(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(allProducts[0].priceCents / 100));
-  await expect(first.locator(".result-rating")).toHaveText(`${allProducts[0].stars.toFixed(1)} / 5 stars · ${allProducts[0].reviewCount.toLocaleString("en-US")} sample reviews`);
+  await expect(first.locator(".result-rating")).toHaveText(`${allProducts[0].stars.toFixed(1)} (${allProducts[0].reviewCount.toLocaleString("en-US")} reviews)`);
+  const stars = first.getByRole("img", { name: `${allProducts[0].stars.toFixed(1)} out of 5 stars` });
+  await expect(stars).toBeVisible();
+  await expect(stars.locator(".stars-fill")).toHaveAttribute("style", `width: ${allProducts[0].stars / 5 * 100}%;`);
   await expect(first.locator("img")).toHaveAttribute("src", allProducts[0].imageUrl);
   await expect(first.locator("img")).toHaveAttribute("alt", allProducts[0].imageAlt);
   await expect(page.locator(".results-disclosure")).toContainText("vehicle fitment is not verified");
@@ -141,30 +147,52 @@ test("sample results follow the selected part and all priority filters", async (
   await expectViewportFit(page);
 });
 
-test("the desktop results sidebar stays visible and can be scrolled with the keyboard", async ({ page }) => {
+test("results tiles can be compared side by side in a modal", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./");
   await selectVehicle(page);
-  await page.locator("#trim").fill("Long trim name ".repeat(5));
   await selectPart(page, "Brakes", "Brake pads");
-  await expect(page.locator("#results-list .result-card")).toHaveCount(30);
-  const panel = page.locator("#results");
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const dimensions = await panel.evaluate(element => ({
-    top: element.getBoundingClientRect().top,
-    bottom: element.getBoundingClientRect().bottom,
-    height: element.getBoundingClientRect().height,
-    clientHeight: element.clientHeight,
-    scrollHeight: element.scrollHeight
-  }));
-  expect(dimensions.top).toBeGreaterThanOrEqual(0);
-  expect(dimensions.bottom).toBeLessThanOrEqual(900);
-  expect(dimensions.height).toBeLessThanOrEqual(608);
-  expect(dimensions.scrollHeight).toBeGreaterThan(dimensions.clientHeight);
-  await panel.focus();
-  await expect(panel).toBeFocused();
-  await page.keyboard.press("PageDown");
-  await expect.poll(() => panel.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+  const products = await expectSampleResults(page, "Brakes", "Brake pads", "All");
+  const toggles = page.locator(".compare-toggle");
+  await expect(page.locator("#compare-tray")).toBeHidden();
+  await toggles.nth(0).click();
+  await expect(toggles.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#compare-open")).toBeDisabled();
+  await toggles.nth(1).click();
+  await toggles.nth(2).click();
+  await expect(page.locator("#compare-count")).toHaveText("3 of 3 selected to compare");
+  await expect(toggles.nth(3)).toBeDisabled();
+  await page.getByRole("radio", { name: /^Performance/ }).check();
+  await expect(page.locator("#compare-count")).toHaveText("3 of 3 selected to compare");
+  await page.locator("#compare-open").click();
+  const dialog = page.getByRole("dialog", { name: "Compare parts" });
+  await expect(dialog).toBeVisible();
+  await expect(page.locator("#compare-close")).toBeFocused();
+  await expect(dialog.locator("thead th")).toHaveText(products.slice(0, 3).map(product => product.name));
+  await expect(dialog.getByRole("img", { name: /out of 5 stars/ })).toHaveCount(3);
+  const cheapest = products.slice(0, 3).reduce((best, product) => product.priceCents < best.priceCents ? product : best);
+  await expect(dialog.locator("tbody tr").first().locator("td.best")).toHaveCount(1);
+  await expect(dialog.locator("tbody tr").first().locator("td.best")).toContainText(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cheapest.priceCents / 100));
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#compare-open")).toBeFocused();
+  await page.locator("#compare-clear").click();
+  await expect(page.locator("#compare-tray")).toBeHidden();
+  await toggles.nth(0).click();
+  await toggles.nth(1).click();
+  await selectPart(page, "Brakes", "Brake rotors");
+  await expect(page.locator("#compare-tray")).toBeHidden();
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await toggles.nth(0).click();
+  await toggles.nth(1).click();
+  await page.locator("#compare-open").click();
+  const box = await dialog.boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  expect(await page.locator(".compare-scroll").evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.locator("#compare-close").click();
+  await expect(dialog).toBeHidden();
 });
 
 for (const failure of ["http", "invalid"]) {
@@ -177,13 +205,13 @@ for (const failure of ["http", "invalid"]) {
     await page.goto("./");
     await selectVehicle(page);
     await selectPart(page, "Brakes", "Brake pads");
-    await expect(page.locator("#results-status")).toHaveText("Sample products could not be loaded. Please try again.");
-    await expect(page.locator("#sample-retry")).toBeVisible();
+    await expect(page.locator("#results-status")).toHaveText("Products could not be loaded. Please try again.");
+    await expect(page.locator("#products-retry")).toBeVisible();
     await expect(page.locator("#results-list .result-card")).toHaveCount(0);
     await page.unroute("**/sample-products.json");
-    await page.locator("#sample-retry").click();
+    await page.locator("#products-retry").click();
     await expectSampleResults(page, "Brakes", "Brake pads", "All");
-    await expect(page.locator("#sample-retry")).toBeHidden();
+    await expect(page.locator("#products-retry")).toBeHidden();
   });
 }
 
@@ -195,9 +223,9 @@ test("an empty sample database shows a no-results state", async ({ page }) => {
   await page.goto("./");
   await selectVehicle(page);
   await selectPart(page, "Brakes", "Brake pads");
-  await expect(page.locator("#results-status")).toHaveText("No sample products found for Brake pads · All priorities.");
+  await expect(page.locator("#results-status")).toHaveText("No products found for Brake pads · All priorities.");
   await expect(page.locator("#results-list .result-card")).toHaveCount(0);
-  await expect(page.locator("#sample-retry")).toBeHidden();
+  await expect(page.locator("#products-retry")).toBeHidden();
 });
 
 test("loading uses the latest part and priority without duplicate requests", async ({ page }) => {
@@ -213,10 +241,10 @@ test("loading uses the latest part and priority without duplicate requests", asy
     await page.goto("./");
     await selectVehicle(page);
     await selectPart(page, "Brakes", "Brake pads");
-    await expect(page.locator("#results-status")).toHaveText("Loading sample products…");
+    await expect(page.locator("#results-status")).toHaveText("Loading products…");
     await page.getByRole("radio", { name: /^Reliability/ }).check();
     await selectPart(page, "Engine", "Timing belts");
-    await expect(page.locator("#results-status")).toHaveText("Loading sample products…");
+    await expect(page.locator("#results-status")).toHaveText("Loading products…");
     release();
     await expectSampleResults(page, "Engine", "Timing belts", "Reliability");
     expect(requests).toBe(1);
@@ -236,13 +264,13 @@ test("a vehicle reset does not restore results from a pending request", async ({
     await page.goto("./");
     await selectVehicle(page);
     await selectPart(page, "Brakes", "Brake pads");
-    await expect(page.locator("#results-status")).toHaveText("Loading sample products…");
+    await expect(page.locator("#results-status")).toHaveText("Loading products…");
     await page.locator("#year").selectOption("2019");
     const response = page.waitForResponse("**/sample-products.json");
     release();
     await response;
     await page.waitForFunction(() => !sampleProductsLoading);
-    await expect(page.locator("#results-status")).toHaveText("Select a vehicle and part to see sample products.");
+    await expect(page.locator("#results-status")).toHaveText("Select a vehicle and part to see products.");
     await expect(page.locator("#results-list .result-card")).toHaveCount(0);
     await expect(page.getByRole("radio", { name: /^All/ })).toBeChecked();
   } finally {
@@ -250,24 +278,23 @@ test("a vehicle reset does not restore results from a pending request", async ({
   }
 });
 
-test("Results stacks below selections through tablet widths and returns to a desktop sidebar", async ({ page }) => {
+test("Results sits below the selections with 3, 2, or 1 tile columns and no sample wording", async ({ page }) => {
   await page.goto("./");
-  for (const width of [1440, 1201, 1200, 1100, 1024, 980, 901, 900, 768, 375, 320, 1440]) {
+  await selectVehicle(page);
+  await selectPart(page, "Brakes", "Brake pads");
+  await expect(page.locator("#results-list .result-card")).toHaveCount(30);
+  for (const [width, columns] of [[1440, 3], [1024, 3], [901, 3], [900, 2], [768, 2], [561, 2], [560, 1], [375, 1], [320, 1]]) {
     await page.setViewportSize({ width, height: 900 });
-    const workspace = await page.locator(".workspace").boundingBox();
-    const selections = await page.locator(".selection-panels").boundingBox();
+    const categories = await page.locator("#categories").boundingBox();
     const results = await page.locator("#results").boundingBox();
-    if (width <= 1200) {
-      expect(results.y).toBeGreaterThanOrEqual(selections.y + selections.height);
-      expect(results.x).toBeCloseTo(workspace.x, 0);
-      expect(results.width).toBeCloseTo(workspace.width, 0);
-      await expect(page.locator("#results")).toHaveCSS("position", "static");
-    } else {
-      expect(results.x).toBeGreaterThanOrEqual(selections.x + selections.width);
-      await expect(page.locator("#results")).toHaveCSS("position", "sticky");
-    }
+    expect(results.y).toBeGreaterThanOrEqual(categories.y + categories.height);
+    expect(results.x).toBeCloseTo(categories.x, 0);
+    expect(results.width).toBeCloseTo(categories.width, 0);
+    const columnCount = await page.locator(".result-card").evaluateAll(cards => new Set(cards.slice(0, 6).map(card => Math.round(card.getBoundingClientRect().left))).size);
+    expect(columnCount).toBe(columns);
     await expectViewportFit(page);
   }
+  expect(await page.locator("body").innerText()).not.toMatch(/sample/i);
 });
 
 test("phone touch selection, outside dismissal and rotated viewport", async ({ browser }) => {

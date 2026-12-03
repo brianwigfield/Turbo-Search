@@ -45,7 +45,7 @@ function createSampleCatalog() {
             subcategory,
             priority: priority.name,
             name: `Demo ${priority.series} ${model} - ${subcategory}`,
-            description: `Fictional ${subcategory.toLowerCase()} option ${model} in the ${category} category, labeled ${priority.name} for sample browsing. Not a real product, recommendation, or verified vehicle match.`,
+            description: `Fictional ${subcategory.toLowerCase()} option ${model} in the ${category} category, labeled ${priority.name}. Not a real product, recommendation, or verified vehicle match.`,
             priceCents: basePrice * priority.multiplier,
             currency: "USD",
             reviewCount: 1 + seed % 2400,
