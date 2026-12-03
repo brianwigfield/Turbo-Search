@@ -30,6 +30,8 @@ test("vehicles can be saved, selected after reload, and deduplicated including t
   await expect(page.locator("#vehicle")).not.toContainText("Source");
   await expect(page.locator("#vehicle")).not.toContainText("snapshot");
   const engine = await page.locator("#engine .chip.on").textContent();
+  expect((await page.locator("#summary").boundingBox()).height).toBeLessThanOrEqual(1);
+  await expect(page.locator("#save-vehicle")).toHaveCSS("background-color", "rgb(255, 106, 0)");
   await page.getByRole("button", { name: "Save to Your vehicles" }).click();
   await expect(page.locator("#save-vehicle")).toBeHidden();
   await expect(page.locator("#vehicle-saved")).toBeVisible();
