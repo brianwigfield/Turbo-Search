@@ -1,6 +1,10 @@
 const $ = id => document.getElementById(id);
 const compare = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
+const priceFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 let catalog = null;
+let sampleProducts = null;
+let sampleProductsLoading = false;
+let sampleProductsError = false;
 let selectedEngine = "";
 let engineUnavailable = false;
 let selectedCategory = "";
@@ -112,13 +116,136 @@ window.addEventListener("scroll", event => {
   if (!$("part-menu").contains(event.target)) positionPartMenu();
 }, true);
 
+function validSampleProduct(item) {
+  const textFields = ["id", "category", "subcategory", "priority", "name", "description", "imageUrl", "imageAlt"];
+  if (!item || !textFields.every(field => typeof item[field] === "string" && item[field].trim()) ||
+      item.isSample !== true || item.fitmentVerified !== false || item.currency !== "USD" ||
+      !Number.isSafeInteger(item.priceCents) || item.priceCents < 0 ||
+      !Number.isSafeInteger(item.reviewCount) || item.reviewCount < 0 ||
+      !Number.isFinite(item.stars) || item.stars < 0 || item.stars > 5) return false;
+  try {
+    return ["http:", "https:"].includes(new URL(item.imageUrl, document.baseURI).protocol);
+  } catch {
+    return false;
+  }
+}
+
+function createResultCard(product) {
+  const card = document.createElement("li");
+  card.className = "result-card";
+  card.dataset.productId = product.id;
+
+  const image = document.createElement("img");
+  image.className = "result-image";
+  image.src = product.imageUrl;
+  image.alt = product.imageAlt;
+  image.width = 52;
+  image.height = 52;
+  image.loading = "lazy";
+  image.decoding = "async";
+
+  const info = document.createElement("div");
+  info.className = "result-info";
+  const name = document.createElement("h3");
+  name.className = "result-name";
+  name.textContent = product.name;
+  const price = document.createElement("p");
+  price.className = "result-price";
+  price.textContent = priceFormatter.format(product.priceCents / 100);
+  const rating = document.createElement("p");
+  rating.className = "result-rating";
+  rating.textContent = `${product.stars.toFixed(1)} / 5 stars · ${product.reviewCount.toLocaleString("en-US")} sample reviews`;
+  const priority = document.createElement("p");
+  priority.className = "result-priority";
+  priority.textContent = `${product.priority} · sample`;
+  const description = document.createElement("p");
+  description.className = "result-description";
+  description.textContent = product.description;
+  info.append(name, price, rating, priority, description);
+  card.append(image, info);
+  return card;
+}
+
+function renderResults() {
+  const status = $("results-status");
+  const list = $("results-list");
+  status.classList.remove("error");
+  $("sample-retry").hidden = true;
+  list.replaceChildren();
+
+  if ($("summary").hidden) {
+    status.textContent = "Select a vehicle and part to see sample products.";
+    return;
+  }
+  if (!selectedPart) {
+    status.textContent = selectedCategory
+      ? `Choose a part from ${selectedCategory} to see sample products.`
+      : "Choose a category and part to see sample products.";
+    return;
+  }
+  if (sampleProductsError) {
+    status.classList.add("error");
+    status.textContent = "Sample products could not be loaded. Please try again.";
+    $("sample-retry").hidden = false;
+    return;
+  }
+  if (sampleProductsLoading) {
+    status.textContent = "Loading sample products…";
+    return;
+  }
+  if (sampleProducts === null) {
+    loadSampleProducts();
+    return;
+  }
+
+  const priority = document.querySelector('input[name="part-priority"]:checked').value;
+  const matches = sampleProducts.filter(product =>
+    product.category === selectedCategory && product.subcategory === selectedPart &&
+    (priority === "All" || product.priority === priority)
+  );
+  const preference = priority === "All" ? "All priorities" : priority;
+  if (!matches.length) {
+    status.textContent = `No sample products found for ${selectedPart} · ${preference}.`;
+    return;
+  }
+  status.textContent = `${matches.length} sample product${matches.length === 1 ? "" : "s"} for ${selectedPart} · ${preference}.`;
+  const cards = document.createDocumentFragment();
+  matches.forEach(product => cards.append(createResultCard(product)));
+  list.append(cards);
+}
+
+async function loadSampleProducts() {
+  if (sampleProductsLoading) return;
+  sampleProductsLoading = true;
+  sampleProductsError = false;
+  renderResults();
+  try {
+    const response = await fetch("./sample-products.json");
+    if (!response.ok) throw new Error(`Sample products request failed (${response.status})`);
+    const data = await response.json();
+    if (data.schemaVersion !== 1 || data.isSample !== true || !Array.isArray(data.items) ||
+        !data.items.every(validSampleProduct)) {
+      throw new Error("The sample product database is invalid");
+    }
+    sampleProducts = data.items;
+  } catch (error) {
+    console.error("Could not load sample products:", error);
+    sampleProducts = null;
+    sampleProductsError = true;
+  } finally {
+    sampleProductsLoading = false;
+    renderResults();
+  }
+}
+
 function renderCategories() {
   const vehicleReady = !$("summary").hidden;
   const partReady = vehicleReady && Boolean(selectedPart);
   $("priority-filters").disabled = !partReady;
   $("priority-help").textContent = partReady
-    ? "Preference saved for this selection — product filtering isn't connected yet."
+    ? "Change the priority to filter fictional sample products."
     : "Select a part type to enable the filter.";
+  $("view-results").hidden = !partReady;
   categoryButtons.forEach(button => {
     button.disabled = !vehicleReady;
     button.setAttribute("aria-pressed", String(button.value === selectedCategory));
@@ -133,15 +260,12 @@ function renderCategories() {
   $("results-priority").textContent = priority === "All" ? "All priorities" : priority;
   if (!vehicleReady) {
     $("category-status").textContent = "Select a vehicle above to unlock part categories.";
-    $("results-placeholder").textContent = "Part listings will appear here after selecting a vehicle and category.";
   } else if (selectedCategory) {
     $("category-status").textContent = selectedPart ? `Selected: ${selectedCategory} / ${selectedPart}` : `Choose a part from ${selectedCategory}.`;
-    const preference = priority === "All" ? "All priorities" : `${priority} priority`;
-    $("results-placeholder").textContent = selectedPart ? `${selectedPart} selected in ${selectedCategory} · ${preference}. Product listings will appear here.` : `Choose a part from ${selectedCategory}. Live part listings are not available yet.`;
   } else {
     $("category-status").textContent = "Choose a part category.";
-    $("results-placeholder").textContent = "Choose a category to continue. Part listings are not available yet.";
   }
+  renderResults();
 }
 
 function populate(select, values, placeholder) {
@@ -246,6 +370,7 @@ $("year").addEventListener("change", () => {
 
 $("trim").addEventListener("input", renderSummary);
 $("priority-filters").addEventListener("change", renderCategories);
+$("sample-retry").addEventListener("click", loadSampleProducts);
 categoryButtons.forEach(button => {
   button.setAttribute("aria-haspopup", "menu");
   button.setAttribute("aria-controls", "part-menu-items");

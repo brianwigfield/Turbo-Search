@@ -25,15 +25,16 @@ you continue. Changing the vehicle resets the selected part and priority.
 The 15 illustrated categories open touch-friendly part menus. Use Enter/Space
 or Up/Down to open a menu, Up/Down and Home/End to navigate, Enter/Space to
 choose, and Escape to dismiss. Customize separately records All, Performance,
-Reliability, or Wallet-friendly preferences.
+Reliability, or Wallet-friendly preferences. Once a part is selected, Results
+shows the matching sample products; changing a priority updates the list.
 At widths of 700px and below, vehicle fields, part categories, and priority
 choices use a single column. Results sits below the selection panels at widths
 of 1200px and below; only wider desktop layouts use the sticky Results sidebar.
 
-Results is intentionally a **placeholder** showing the current selections.
-Live inventory, product filtering, seller/installer search, and shopping APIs
-are not connected. Categories and part types are general, not verified fitment
-or recommendations. Confirm vehicle details and fitment before buying.
+Results uses fictional sample products, prices, ratings, and reviews, not live
+inventory or recommendations. The selected vehicle is not used to verify
+fitment. Seller/installer search and shopping APIs are not connected. Confirm
+vehicle details and fitment before buying.
 
 ## Vehicle catalog
 
@@ -51,6 +52,38 @@ The updater downloads the official CSV archive and preserves distinct
 engine/powertrain descriptions. Review and commit the updated JSON to deploy it.
 Headlines use Lilita One and UI text uses Nunito from Google Fonts, with local
 font fallbacks when offline. All 15 supplied SVG category icons are local.
+
+## Sample product database
+
+`sample-products.json` is a static JSON fixture with **6,330 fictional products**:
+15 categories, 211 subcategories, and 10 items per subcategory for each of
+Performance, Reliability, and Wallet-friendly. All is an unfiltered view, not
+a fourth priority or a separate set of products.
+
+Each item has a stable `id`, `category`, `subcategory`, `priority`, `name`,
+`description`, `priceCents`, `currency` (USD), `reviewCount`, `stars` (0-5),
+`imageUrl`, `imageAlt`, `isSample`, and `fitmentVerified`. Prices, review counts,
+and ratings are synthetic, not scraped market data or customer feedback.
+Every item is marked `isSample: true` and `fitmentVerified: false`.
+
+Images reuse the existing user-supplied category SVG illustrations via absolute
+GitHub Pages URLs. Products within a category share an illustration; these are
+not product-specific photos. No third-party image service or scraping is needed.
+The app loads the fixture on the first part selection, filters it locally, and
+provides a retry control if loading fails.
+
+Regenerate deterministically from the app's `PART_TYPES` in `script.js` and
+category image paths in `index.html`:
+
+```sh
+npm run generate:sample-products
+npm test -- tests/sample-products.spec.js
+```
+
+The generator needs only Node.js built-ins and no network access. The checked-in
+JSON is served at `/Turbo-Search/sample-products.json` after deployment. The app
+filters `items` by `category`, `subcategory`, and `priority`; All includes every
+priority for the selected category and part.
 
 ## Browser checks
 

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261202-results-layout">
+<link rel="stylesheet" href="./styles.css?v=20261202-sample-results">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to vehicle selection</a>
@@ -172,20 +172,23 @@
       </div>
     </fieldset>
     <p id="priority-help" class="note status" role="status" aria-live="polite">Select a part type to enable the filter.</p>
+    <a id="view-results" class="view-results" href="#results" hidden>View sample results</a>
   </section>
   </div>
-  <section id="results" class="results-panel" aria-labelledby="results-heading">
-    <p class="eyebrow">UP NEXT</p>
+  <section id="results" class="results-panel" aria-labelledby="results-heading" tabindex="0">
+    <p class="eyebrow">YOUR SELECTION</p>
     <h2 id="results-heading">4. Results</h2>
-    <span class="badge">LISTINGS COMING LATER</span>
+    <span class="badge">SAMPLE PRODUCTS</span>
+    <p class="note results-disclosure">Products, prices, ratings, and reviews are fictional. Images are category illustrations, not product photos. These are not live listings or recommendations, and vehicle fitment is not verified.</p>
     <p class="note">Your selections</p>
     <dl class="selection-recap">
       <dt>Vehicle</dt><dd id="results-vehicle">No vehicle selected</dd>
       <dt>Part</dt><dd id="results-part">No part selected</dd>
       <dt>Priority</dt><dd id="results-priority">All priorities</dd>
     </dl>
-    <div id="results-placeholder" class="placeholder" role="status" aria-live="polite">Part listings will appear here after selecting a vehicle and category.</div>
-    <p class="note results-disclosure">This is a selection preview, not a parts recommendation. Live listings and product filtering are not connected. Availability and fitment have not been verified.</p>
+    <p id="results-status" class="note status" role="status" aria-live="polite">Select a vehicle and part to see sample products.</p>
+    <button id="sample-retry" class="retry" type="button" hidden>Retry loading sample products</button>
+    <ul id="results-list" class="results-list" aria-label="Sample products"></ul>
   </section>
   </div>
 </main>
@@ -202,6 +205,6 @@
   <div id="part-menu-items" role="menu" aria-labelledby="part-menu-title"></div>
 </div>
 
-<script src="./script.js" defer></script>
+<script src="./script.js?v=20261202-sample-results" defer></script>
 </body>
 </html>

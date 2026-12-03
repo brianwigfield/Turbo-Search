@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "start": "node tests/serve.mjs",
-    "test": "playwright test"
+    "test": "playwright test",
+    "generate:sample-products": "node scripts/generate_sample_products.cjs"
   },
   "devDependencies": {
     "@playwright/test": "~1.57.0"
