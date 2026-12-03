@@ -20,6 +20,8 @@ test("vehicles can be saved, selected after reload, and deduplicated including t
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await expect(nav.getByRole("link")).toHaveCount(1);
   await expect(nav.getByRole("link", { name: "Your vehicles" })).toBeVisible();
+  const steps = page.getByRole("navigation", { name: "Build your selection" });
+  await expect(steps.getByRole("link")).toHaveText(["01 Vehicle", "03 Customize"]);
   await expect(page.locator("#save-vehicle")).toBeHidden();
   await expect(page.locator("#saved-vehicle-field")).toBeHidden();
   await selectVehicle(page, "2020", "XLE");
