@@ -39,8 +39,9 @@ vehicle details and fitment before buying.
 ## Vehicle catalog
 
 `vehicle-catalog.json` is the public FuelEconomy.gov U.S. vehicle snapshot.
-The app displays its source date and coverage, plus loading, failure, and retry
-states. Coverage varies and trim is free text, not a fitment lookup.
+The app provides loading, failure, and retry states; source date and coverage
+metadata remain in the snapshot rather than the vehicle-selection UI.
+Coverage varies and trim is free text, not a fitment lookup.
 
 Refresh the checked-in snapshot with Python 3 (network access required):
 
@@ -52,6 +53,34 @@ The updater downloads the official CSV archive and preserves distinct
 engine/powertrain descriptions. Review and commit the updated JSON to deploy it.
 Headlines use Lilita One and UI text uses Nunito from Google Fonts, with local
 font fallbacks when offline. All 15 supplied SVG category icons are local.
+
+## Your vehicles and wishlists
+
+Save a complete vehicle from Section 1, or add a result to its wishlist to save
+the vehicle automatically. Saved vehicles appear in Section 1's selector and
+on `your-vehicles.html`, reached through the **Your vehicles** header link.
+Each vehicle has its own wishlist; parts can be removed from Results or from
+the Your vehicles page. **Find parts for this vehicle** returns to the app with
+that saved vehicle selected.
+
+Vehicles are distinguished by make, model, year, engine/powertrain, and trim.
+Trim matching ignores case and repeated whitespace, so saving the same
+configuration does not create duplicates. Changing a vehicle resets the chosen
+part and priority. A saved vehicle can be selected even when the vehicle catalog
+is unavailable; saved details do not verify fitment.
+
+`vehicle-storage.js` persists a versioned document under the localStorage key
+`turbo-search:your-vehicles:v1`. Wishlist entries contain product snapshots, so
+the Your vehicles page does not need to fetch either catalog to display them.
+Updates are reflected in other open tabs on the same origin. Blocked storage,
+quota failures, and malformed saved data produce visible errors; malformed
+data is never silently replaced.
+
+Nothing is synced, uploaded, or stored in an account. Storage belongs to this
+browser profile and origin: another device, browser, or local preview will have
+a separate collection. Clearing site data removes all vehicles and wishlists.
+Product images still load from their image URLs, and wishlist prices/reviews
+remain fictional snapshots, not current offers.
 
 ## Sample product database
 
@@ -96,7 +125,8 @@ npm test
 Chromium and WebKit checks exercise the actual app at `/Turbo-Search/`, including 320px and 375px
 phones, tablet and desktop layouts, menu bounds and keyboard/touch controls,
 vehicle resets, preference summaries, missing/electric engine details, local icons,
-and catalog failure/retry. These are emulated viewports, not physical-device tests.
+catalog failure/retry, saved vehicles, per-vehicle wishlists, cross-tab updates,
+and storage failure/recovery. These are emulated viewports, not physical-device tests.
 Node/npm and Playwright are development-only; Pages serves the static files.
 
 ## Deployment

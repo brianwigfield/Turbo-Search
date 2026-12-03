@@ -72,6 +72,7 @@ test("sample database and every category image load at the repository subpath", 
     expect(image.headers()["content-type"]).toContain("image/svg+xml");
     expect(await image.text()).toContain("<svg");
   }
-  await expect(page.locator("#results")).toContainText("SAMPLE PRODUCTS");
+  await expect(page.locator("#results-heading")).toHaveText("4. Results");
+  await expect(page.locator("#results > .badge")).toHaveCount(0);
   await expect(page.locator(".results-disclosure")).toContainText("fictional");
 });

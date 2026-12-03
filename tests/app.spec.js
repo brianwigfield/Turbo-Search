@@ -65,7 +65,7 @@ for (const width of [320, 375, 430, 700, 768, 1440]) {
     await page.locator("#trim").fill("XLE");
     await expect(page.locator("#results-vehicle")).toContainText("2020 Toyota Camry XLE");
     await expectViewportFit(page);
-    for (const control of await page.locator("select, #trim, .chip, .category-card, .priority-option").all()) {
+    for (const control of await page.locator("select:visible, #trim, .chip, .category-card, .priority-option, .action-button:visible").all()) {
       expect((await control.boundingBox()).height).toBeGreaterThanOrEqual(44);
     }
     for (const card of await page.locator(".category-card").all()) {

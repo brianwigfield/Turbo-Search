@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your vehicles — Turbo-Search</title>
+<meta name="description" content="Your saved vehicles and their parts wishlists, stored only in your browser.">
+<meta name="theme-color" content="#14213D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./styles.css?v=20261203-vehicles">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to your vehicles</a>
+<header class="app-header">
+  <a class="brand" href="./" aria-label="Turbo-Search home">
+    <img class="brand-mark" src="./assets/turbo-search-mark.png" alt="">
+    <span class="logo" aria-hidden="true"><span class="logo-turbo">TURBO</span><span class="logo-separator">-</span><span class="logo-search">SEARCH</span></span>
+  </a>
+  <nav aria-label="Main navigation">
+    <a href="./your-vehicles.html" aria-current="page">Your vehicles</a>
+  </nav>
+</header>
+<main id="main" class="vehicles-page" tabindex="-1">
+  <div class="hero">
+    <div>
+      <p class="eyebrow">YOUR RIDES. YOUR NEXT PROJECTS.</p>
+      <h1>Your vehicles<span>.</span></h1>
+      <p class="hero-copy">Keep your rides and the parts you have your eye on together.</p>
+    </div>
+  </div>
+  <p class="note storage-note">Saved only in this browser. Clearing site data removes your vehicles and wishlists. Nothing is synced or uploaded.</p>
+  <p class="note results-disclosure">Wishlist products, prices, ratings, and reviews are fictional. Images are category illustrations, not product photos. Vehicle fitment is not verified.</p>
+  <a class="action-button" href="./#vehicle">Add a vehicle</a>
+  <p id="library-status" class="note status" role="status" aria-live="polite"></p>
+  <button id="library-retry" class="retry" type="button" hidden>Retry loading saved vehicles</button>
+  <section id="empty-vehicles" aria-labelledby="empty-heading" hidden>
+    <h2 id="empty-heading">No saved vehicles yet</h2>
+    <p class="note">Select a vehicle on the home page and save it, or add your first wishlist part to save the vehicle automatically.</p>
+  </section>
+  <div id="vehicles-list" class="vehicles-list"></div>
+  <noscript><p class="note error">JavaScript is required to view saved vehicles and wishlists.</p></noscript>
+</main>
+<footer class="app-footer">
+  <a class="brand" href="./">TURBO-SEARCH</a>
+  <p>Your next project starts with the right details. Always confirm fitment before buying.</p>
+</footer>
+<script src="./product-cards.js?v=20261203-vehicles" defer></script>
+<script src="./vehicle-storage.js?v=20261203-vehicles" defer></script>
+<script src="./your-vehicles.js?v=20261203-vehicles" defer></script>
+</body>
+</html>

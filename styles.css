@@ -19,7 +19,7 @@
   section { margin: 24px 0; padding: 24px; border: 1px solid #d5deed; border-top: 4px solid var(--orange); border-radius: 14px; background: #fff; box-shadow: 0 6px 20px rgba(20,33,61,.07); }
   section h2 { margin: 0 0 6px; font-family: "Lilita One", Impact, sans-serif; font-size: 1.5rem; }
   .intro { margin: 0; }
-  .status { margin: 14px 0 0; }
+  .status { margin: 14px 0 0; overflow-wrap: anywhere; }
   .error { color: #9c2c19; }
   .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
   .row label { min-width: 0; }
@@ -38,7 +38,6 @@
   .chip.on { background: var(--navy); color: #fff; border-color: var(--navy); box-shadow: inset 0 -3px 0 var(--amber); }
   .retry { min-height: 44px; margin-top: 10px; padding: 9px 14px; border: 0; border-radius: 8px; background: var(--orange); color: var(--navy); font: 800 .9rem "Nunito", system-ui, sans-serif; cursor: pointer; }
   .summary { margin-top: 20px; padding: 14px 16px; background: #fff4e8; border: 1px solid #ffc487; border-radius: 8px; font-weight: 800; }
-  .source { margin: 18px 0 0; font-size: .8rem; }
   a { color: #a63d00; }
   .category-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
   .category-card { min-height: 86px; padding: 12px; display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 0 10px; align-content: center; border: 1px solid #c8d3e3; border-radius: 10px; background: #fff; color: var(--navy); text-align: left; font: inherit; cursor: pointer; }
@@ -66,12 +65,21 @@
   .priority-option small { display: block; margin-top: 3px; font-size: .76rem; font-weight: 600; line-height: 1.35; }
   .priority-filters:disabled .priority-option { background: #f6f8fc; color: #576580; cursor: not-allowed; }
   .view-results:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font-size: .9rem; font-weight: 800; }
+  .action-button { min-height: 44px; margin-top: 12px; padding: 10px 14px; border: 1px solid var(--navy); border-radius: 8px; background: var(--navy); color: #fff; font: 800 .85rem/1.4 "Nunito", system-ui, sans-serif; text-decoration: none; text-align: center; cursor: pointer; overflow-wrap: anywhere; }
+  .action-button:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; }
+  .action-button:hover { background: var(--steel); }
+  .secondary-button { background: var(--chrome); color: var(--navy); border-color: #aebbd0; }
+  .secondary-button:hover { background: #dce5f4; }
+  .wishlist-toggle, .wishlist-remove { width: 100%; }
+  .wishlist-toggle[aria-pressed="true"] { background: #fff4e8; color: var(--navy); border-color: var(--orange); }
+  .storage-note { font-size: .78rem; }
+  .status:empty { display: none; }
 
   .brand { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; color: var(--navy); text-decoration: none; }
   .brand-mark { display: block; width: 112px; height: auto; flex: none; }
   .app-header nav { display: flex; gap: 8px; flex-wrap: wrap; }
   .app-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; color: var(--steel); font-size: .9rem; font-weight: 800; text-decoration: none; border-radius: 8px; }
-  .app-header nav a:hover { background: var(--chrome); }
+  .app-header nav a:hover, .app-header nav a[aria-current="page"] { background: var(--chrome); }
   .hero { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding: 48px 0 36px; }
   .eyebrow { margin: 0 0 10px; color: #a63d00; font-size: .73rem; font-weight: 800; letter-spacing: .12em; }
   h1 { margin: 0; font: clamp(2.5rem, 5vw, 4.5rem)/1.02 "Lilita One", Impact, sans-serif; letter-spacing: .005em; }
@@ -91,7 +99,6 @@
   .summary, .selection-recap dd { overflow-wrap: anywhere; }
   .results-panel { position: sticky; top: 24px; border-top-color: var(--navy); }
   .results-panel:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
-  .results-panel > .badge { margin-top: 12px; }
   .selection-recap { margin: 0; padding: 0 0 4px; }
   .selection-recap dt { margin-top: 16px; color: var(--steel); font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
   .selection-recap dd { margin: 5px 0 0; font-size: .9rem; font-weight: 800; line-height: 1.5; }
@@ -105,6 +112,15 @@
   .result-price { margin: 0; font-weight: 800; }
   .result-rating, .result-priority, .result-description { margin: 5px 0 0; color: var(--steel); font-size: .75rem; line-height: 1.4; }
   .result-rating { color: #a63d00; font-weight: 800; }
+  .vehicles-page { max-width: 1100px; }
+  .vehicles-page .hero { padding-bottom: 12px; }
+  .vehicles-page .hero-copy { max-width: 600px; }
+  .vehicles-list { display: grid; gap: 24px; margin-top: 24px; }
+  .saved-vehicle-card { min-width: 0; margin: 0; }
+  .saved-vehicle-card h2, .vehicle-engine { overflow-wrap: anywhere; }
+  .vehicle-engine { margin: 8px 0 0; }
+  .wishlist-heading { margin: 24px 0 0; font-size: 1.05rem; }
+  .wishlist-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px max(24px, calc((100% - 1280px) / 2)); border-top: 1px solid #cad4e5; }
   .app-footer .brand { flex-shrink: 0; font: 1.1rem "Lilita One", Impact, sans-serif; }
   .app-footer p { margin: 0; max-width: 480px; color: var(--steel); font-size: .8rem; font-weight: 700; }
@@ -140,6 +156,7 @@
     section h2 { font-size: 1.35rem; }
     .row { grid-template-columns: 1fr; gap: 14px; }
     .category-grid, .priority-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .wishlist-list { grid-template-columns: minmax(0, 1fr); }
     .category-card { grid-template-columns: 48px minmax(0, 1fr); padding: 12px; }
     .category-icon { width: 48px; height: 48px; }
     .category-example { font-size: .76rem; }

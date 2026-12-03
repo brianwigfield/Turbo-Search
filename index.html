@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./styles.css?v=20261202-sample-results">
+<link rel="stylesheet" href="./styles.css?v=20261203-vehicles">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to vehicle selection</a>
@@ -19,9 +19,7 @@
     <span class="logo" aria-hidden="true"><span class="logo-turbo">TURBO</span><span class="logo-separator">-</span><span class="logo-search">SEARCH</span></span>
   </a>
   <nav aria-label="Main navigation">
-    <a href="#vehicle">Your vehicle</a>
-    <a href="#categories">Parts</a>
-    <a href="#results">Results</a>
+    <a href="./your-vehicles.html">Your vehicles</a>
   </nav>
 </header>
 
@@ -50,6 +48,11 @@
     <p class="eyebrow">THE STARTING LINE</p>
     <h2 id="vehicle-heading">1. Select your vehicle</h2>
     <p class="note intro">Choose your make, model, and year to see available engines and powertrains.</p>
+    <div id="saved-vehicle-field" class="group" hidden>
+      <label for="saved-vehicle">Your saved vehicles</label>
+      <select id="saved-vehicle"><option value="">Select a vehicle manually</option></select>
+    </div>
+    <div id="manual-vehicle">
     <p id="catalog-status" class="note status" role="status" aria-live="polite">Loading the vehicle catalog…</p>
     <button id="retry" class="retry" type="button" hidden>Retry loading catalog</button>
     <div class="row">
@@ -70,12 +73,14 @@
         <div class="chips" id="engine" role="group" aria-label="Engine and powertrain options"></div>
       </div>
     </div>
+    </div>
 
     <div id="summary" class="summary" role="status" aria-live="polite" hidden></div>
-    <p class="note source">
-      Source: <a href="https://www.fueleconomy.gov/feg/ws/" target="_blank" rel="noopener noreferrer">FuelEconomy.gov</a>
-      U.S. fuel-economy data. Coverage varies; confirm vehicle details and parts fitment before buying.
-    </p>
+    <button id="save-vehicle" class="action-button" type="button" hidden>Save to Your vehicles</button>
+    <p id="vehicle-saved" class="note" hidden>Saved in <a href="./your-vehicles.html">Your vehicles</a>.</p>
+    <p class="note storage-note">Vehicles and wishlists stay in this browser only. Clearing site data removes them.</p>
+    <p id="saved-status" class="note status" role="status" aria-live="polite"></p>
+    <button id="saved-retry" class="retry" type="button" hidden>Retry loading saved vehicles</button>
     <noscript><p class="note error">JavaScript is required to select a vehicle.</p></noscript>
   </section>
 
@@ -178,7 +183,6 @@
   <section id="results" class="results-panel" aria-labelledby="results-heading" tabindex="0">
     <p class="eyebrow">YOUR SELECTION</p>
     <h2 id="results-heading">4. Results</h2>
-    <span class="badge">SAMPLE PRODUCTS</span>
     <p class="note results-disclosure">Products, prices, ratings, and reviews are fictional. Images are category illustrations, not product photos. These are not live listings or recommendations, and vehicle fitment is not verified.</p>
     <p class="note">Your selections</p>
     <dl class="selection-recap">
@@ -187,6 +191,7 @@
       <dt>Priority</dt><dd id="results-priority">All priorities</dd>
     </dl>
     <p id="results-status" class="note status" role="status" aria-live="polite">Select a vehicle and part to see sample products.</p>
+    <p id="wishlist-status" class="note status" role="status" aria-live="polite"></p>
     <button id="sample-retry" class="retry" type="button" hidden>Retry loading sample products</button>
     <ul id="results-list" class="results-list" aria-label="Sample products"></ul>
   </section>
@@ -205,6 +210,8 @@
   <div id="part-menu-items" role="menu" aria-labelledby="part-menu-title"></div>
 </div>
 
-<script src="./script.js?v=20261202-sample-results" defer></script>
+<script src="./product-cards.js?v=20261203-vehicles" defer></script>
+<script src="./vehicle-storage.js?v=20261203-vehicles" defer></script>
+<script src="./script.js?v=20261203-vehicles" defer></script>
 </body>
 </html>

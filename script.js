@@ -1,7 +1,8 @@
 const $ = id => document.getElementById(id);
 const compare = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" }).compare;
-const priceFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 let catalog = null;
+let savedVehicles = [];
+let selectedSavedVehicle = null;
 let sampleProducts = null;
 let sampleProductsLoading = false;
 let sampleProductsError = false;
@@ -116,53 +117,130 @@ window.addEventListener("scroll", event => {
   if (!$("part-menu").contains(event.target)) positionPartMenu();
 }, true);
 
-function validSampleProduct(item) {
-  const textFields = ["id", "category", "subcategory", "priority", "name", "description", "imageUrl", "imageAlt"];
-  if (!item || !textFields.every(field => typeof item[field] === "string" && item[field].trim()) ||
-      item.isSample !== true || item.fitmentVerified !== false || item.currency !== "USD" ||
-      !Number.isSafeInteger(item.priceCents) || item.priceCents < 0 ||
-      !Number.isSafeInteger(item.reviewCount) || item.reviewCount < 0 ||
-      !Number.isFinite(item.stars) || item.stars < 0 || item.stars > 5) return false;
+function currentVehicle() {
+  if (selectedSavedVehicle) return selectedSavedVehicle;
+  if (!$("year").value || (!selectedEngine && !engineUnavailable)) return null;
+  return {
+    year: $("year").value,
+    make: $("make").value,
+    model: $("model").value,
+    engine: selectedEngine,
+    trim: $("trim").value.trim()
+  };
+}
+
+function renderVehicleControls() {
+  const vehicle = currentVehicle();
+  const saved = vehicle && savedVehicles.find(item => VehicleStorage.matches(item, vehicle));
+  $("save-vehicle").hidden = !vehicle || Boolean(saved);
+  $("vehicle-saved").hidden = !saved;
+  $("manual-vehicle").hidden = Boolean(selectedSavedVehicle);
+}
+
+function updateWishlistButtons() {
+  const vehicle = currentVehicle();
+  const saved = vehicle && savedVehicles.find(item => VehicleStorage.matches(item, vehicle));
+  document.querySelectorAll(".wishlist-toggle").forEach(button => {
+    const wished = Boolean(saved?.wishlist.some(product => product.id === button.dataset.productId));
+    button.textContent = wished ? "Remove from wishlist" : "Add to wishlist";
+    button.setAttribute("aria-label", `${button.textContent}: ${button.dataset.productName}`);
+    button.setAttribute("aria-pressed", String(wished));
+  });
+}
+
+function updateSavedVehicles(vehicles) {
+  savedVehicles = vehicles;
+  if (selectedSavedVehicle) {
+    const updated = vehicles.find(vehicle => vehicle.id === selectedSavedVehicle.id);
+    if (updated) selectedSavedVehicle = updated;
+    else {
+      clearDetails();
+      $("make").value = "";
+      populate($("model"), [], "Select model");
+      populate($("year"), [], "Select year");
+    }
+  }
+  $("saved-vehicle").replaceChildren(new Option("Select a vehicle manually", ""));
+  vehicles.forEach(vehicle => {
+    $("saved-vehicle").add(new Option(
+      `${VehicleStorage.label(vehicle)} — ${vehicle.engine || "Engine details unavailable"}`, vehicle.id
+    ));
+  });
+  $("saved-vehicle").value = selectedSavedVehicle?.id || "";
+  $("saved-vehicle-field").hidden = vehicles.length === 0;
+  $("saved-retry").hidden = true;
+  if ($("saved-status").classList.contains("error")) {
+    $("saved-status").textContent = "";
+    $("saved-status").classList.remove("error");
+  }
+  renderVehicleControls();
+  updateWishlistButtons();
+}
+
+function refreshSavedVehicles() {
   try {
-    return ["http:", "https:"].includes(new URL(item.imageUrl, document.baseURI).protocol);
-  } catch {
+    updateSavedVehicles(VehicleStorage.read());
+    $("saved-status").textContent = "";
+    $("saved-status").classList.remove("error");
+    $("saved-retry").hidden = true;
+    return true;
+  } catch (error) {
+    console.error("Could not load saved vehicles:", error);
+    $("saved-status").textContent = "Saved vehicles could not be loaded. Check browser storage permissions and retry. Existing saved data has not been changed.";
+    $("saved-status").classList.add("error");
+    $("saved-retry").hidden = false;
     return false;
   }
 }
 
+function useSavedVehicle(id) {
+  const vehicle = savedVehicles.find(item => item.id === id);
+  clearDetails();
+  if (id && !vehicle) {
+    $("saved-status").textContent = "That vehicle is not saved in this browser. Select another vehicle.";
+    $("saved-status").classList.add("error");
+    return;
+  }
+  selectedSavedVehicle = vehicle || null;
+  $("saved-vehicle").value = id;
+  history.replaceState(null, "", `#${id ? new URLSearchParams({ vehicle: id }) : "vehicle"}`);
+  if (!vehicle) {
+    $("make").value = "";
+    populate($("model"), [], "Select model");
+    populate($("year"), [], "Select year");
+  }
+  renderSummary();
+}
+
 function createResultCard(product) {
-  const card = document.createElement("li");
-  card.className = "result-card";
-  card.dataset.productId = product.id;
-
-  const image = document.createElement("img");
-  image.className = "result-image";
-  image.src = product.imageUrl;
-  image.alt = product.imageAlt;
-  image.width = 52;
-  image.height = 52;
-  image.loading = "lazy";
-  image.decoding = "async";
-
-  const info = document.createElement("div");
-  info.className = "result-info";
-  const name = document.createElement("h3");
-  name.className = "result-name";
-  name.textContent = product.name;
-  const price = document.createElement("p");
-  price.className = "result-price";
-  price.textContent = priceFormatter.format(product.priceCents / 100);
-  const rating = document.createElement("p");
-  rating.className = "result-rating";
-  rating.textContent = `${product.stars.toFixed(1)} / 5 stars · ${product.reviewCount.toLocaleString("en-US")} sample reviews`;
-  const priority = document.createElement("p");
-  priority.className = "result-priority";
-  priority.textContent = `${product.priority} · sample`;
-  const description = document.createElement("p");
-  description.className = "result-description";
-  description.textContent = product.description;
-  info.append(name, price, rating, priority, description);
-  card.append(image, info);
+  const card = ProductCards.create(product);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "action-button wishlist-toggle";
+  button.dataset.productId = product.id;
+  button.dataset.productName = product.name;
+  button.addEventListener("click", () => {
+    const status = $("wishlist-status");
+    try {
+      const vehicle = currentVehicle();
+      if (!vehicle) throw new Error("Select a vehicle before updating its wishlist.");
+      const saved = savedVehicles.find(item => VehicleStorage.matches(item, vehicle));
+      const removing = button.getAttribute("aria-pressed") === "true";
+      if (removing && !saved) throw new Error("This vehicle is no longer saved in this browser.");
+      updateSavedVehicles(removing
+        ? VehicleStorage.removeWishlist(saved.id, product.id)
+        : VehicleStorage.addWishlist(vehicle, product));
+      status.classList.remove("error");
+      status.textContent = removing
+        ? `Removed from your ${VehicleStorage.label(vehicle)} wishlist.`
+        : `Added to your ${VehicleStorage.label(vehicle)} wishlist. Vehicle saved in Your vehicles.`;
+    } catch (error) {
+      console.error("Could not update wishlist:", error);
+      status.classList.add("error");
+      status.textContent = "Your wishlist could not be updated. Browser storage may be full or unavailable. No changes were saved.";
+    }
+  });
+  card.querySelector(".result-info").append(button);
   return card;
 }
 
@@ -212,6 +290,7 @@ function renderResults() {
   const cards = document.createDocumentFragment();
   matches.forEach(product => cards.append(createResultCard(product)));
   list.append(cards);
+  updateWishlistButtons();
 }
 
 async function loadSampleProducts() {
@@ -224,7 +303,7 @@ async function loadSampleProducts() {
     if (!response.ok) throw new Error(`Sample products request failed (${response.status})`);
     const data = await response.json();
     if (data.schemaVersion !== 1 || data.isSample !== true || !Array.isArray(data.items) ||
-        !data.items.every(validSampleProduct)) {
+        !data.items.every(ProductCards.isValid)) {
       throw new Error("The sample product database is invalid");
     }
     sampleProducts = data.items;
@@ -239,6 +318,9 @@ async function loadSampleProducts() {
 }
 
 function renderCategories() {
+  renderVehicleControls();
+  $("wishlist-status").textContent = "";
+  $("wishlist-status").classList.remove("error");
   const vehicleReady = !$("summary").hidden;
   const partReady = vehicleReady && Boolean(selectedPart);
   $("priority-filters").disabled = !partReady;
@@ -276,6 +358,8 @@ function populate(select, values, placeholder) {
 
 function clearDetails() {
   closePartMenu();
+  selectedSavedVehicle = null;
+  $("saved-vehicle").value = "";
   selectedCategory = "";
   selectedPart = "";
   document.querySelector('input[name="part-priority"][value="All"]').checked = true;
@@ -304,14 +388,14 @@ function formatEngine(spec) {
 }
 
 function renderSummary() {
-  if (!$("year").value || (!selectedEngine && !engineUnavailable)) {
+  if (!$("saved-status").classList.contains("error")) $("saved-status").textContent = "";
+  const vehicle = currentVehicle();
+  if (!vehicle) {
     $("summary").hidden = true;
     renderCategories();
     return;
   }
-  const vehicle = [$("year").value, $("make").value, $("model").value, $("trim").value.trim()]
-    .filter(Boolean).join(" ");
-  $("summary").textContent = `✓ ${vehicle} — ${selectedEngine || "Engine details unavailable"}`;
+  $("summary").textContent = `✓ ${VehicleStorage.label(vehicle)} — ${vehicle.engine || "Engine details unavailable"}`;
   $("summary").hidden = false;
   renderCategories();
 }
@@ -369,6 +453,21 @@ $("year").addEventListener("change", () => {
 });
 
 $("trim").addEventListener("input", renderSummary);
+$("saved-vehicle").addEventListener("change", () => useSavedVehicle($("saved-vehicle").value));
+$("saved-retry").addEventListener("click", refreshSavedVehicles);
+$("save-vehicle").addEventListener("click", () => {
+  try {
+    const vehicle = currentVehicle();
+    updateSavedVehicles(VehicleStorage.save(vehicle));
+    $("saved-status").classList.remove("error");
+    $("saved-status").textContent = "Saved to Your vehicles in this browser.";
+    $("saved-retry").hidden = true;
+  } catch (error) {
+    console.error("Could not save vehicle:", error);
+    $("saved-status").classList.add("error");
+    $("saved-status").textContent = "Your vehicle could not be saved. Browser storage may be full or unavailable. No changes were saved.";
+  }
+});
 $("priority-filters").addEventListener("change", renderCategories);
 $("sample-retry").addEventListener("click", loadSampleProducts);
 categoryButtons.forEach(button => {
@@ -398,6 +497,7 @@ async function loadCatalog() {
   populate($("model"), [], "Select model");
   populate($("year"), [], "Select year");
   $("catalog-status").textContent = "Loading the vehicle catalog…";
+  $("catalog-status").hidden = false;
   $("catalog-status").classList.remove("error");
   $("retry").hidden = true;
   try {
@@ -409,7 +509,8 @@ async function loadCatalog() {
     }
     catalog = data.vehicles;
     populate($("make"), Object.keys(catalog).sort(compare), "Select make");
-    $("catalog-status").textContent = `${data.makeCount.toLocaleString()} makes · ${data.modelCount.toLocaleString()} model names · ${data.minYear}–${data.maxYear} · Source snapshot ${data.sourceUpdated}`;
+    $("catalog-status").textContent = "";
+    $("catalog-status").hidden = true;
   } catch (error) {
     console.error("Could not load vehicle catalog:", error);
     catalog = null;
@@ -421,4 +522,16 @@ async function loadCatalog() {
 }
 
 $("retry").addEventListener("click", loadCatalog);
+window.addEventListener("storage", event => {
+  if (event.key === VehicleStorage.key || event.key === null) refreshSavedVehicles();
+});
+window.addEventListener("pageshow", event => {
+  if (event.persisted) refreshSavedVehicles();
+});
+const savedVehiclesReady = refreshSavedVehicles();
 loadCatalog();
+const requestedVehicle = new URLSearchParams(location.hash.slice(1)).get("vehicle");
+if (requestedVehicle && savedVehiclesReady) {
+  useSavedVehicle(requestedVehicle);
+  $("vehicle").scrollIntoView();
+}
