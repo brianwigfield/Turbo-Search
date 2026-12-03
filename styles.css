@@ -89,7 +89,7 @@
   .badge { display: inline-block; padding: 6px 9px; border-radius: 5px; background: var(--yellow); color: var(--navy); font-size: .65rem; font-weight: 800; letter-spacing: .06em; }
   .hero-note p { margin: 12px 0 8px; font: 1.6rem/1.15 "Lilita One", Impact, sans-serif; }
   .hero-note > span:last-child { color: var(--steel); font-size: .83rem; font-weight: 700; }
-  .step-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border-radius: 10px; background: #52617b; }
+  .step-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border-radius: 10px; background: #52617b; }
   .step-nav a { min-height: 58px; display: flex; align-items: center; gap: 10px; padding: 12px 20px; color: #fff; background: var(--navy); text-decoration: none; font-weight: 800; font-size: .9rem; }
   .step-nav a:hover { background: var(--steel); }
   .step-nav span { color: var(--yellow); font-size: .78rem; }
